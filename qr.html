@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Editable Medical QR Code with History</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      padding: 40px;
+      text-align: center;
+    }
+    input, textarea, select {
+      padding: 10px;
+      margin: 8px;
+      width: 300px;
+      font-size: 16px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    #qrcode, #history {
+      margin-top: 20px;
+      padding: 20px;
+      background: white;
+      display: inline-block;
+    }
+    #history button {
+      background: #007bff;
+    }
+  </style>
+
+  <!-- Firebase libraries -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <!-- QR Code library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<h2>Editable Medical Info QR Code</h2>
+
+<input type="text" id="name" placeholder="Name" disabled><br>
+<textarea id="address" rows="3" placeholder="Address" disabled></textarea><br>
+<input type="number" id="age" placeholder="Age" disabled><br>
+
+<select id="bloodGroup" disabled>
+  <option value="">Blood Group</option>
+  <option>A+</option><option>A-</option>
+  <option>B+</option><option>B-</option>
+  <option>AB+</option><option>AB-</option>
+  <option>O+</option><option>O-</option>
+</select><br>
+
+<input type="tel" id="phone" placeholder="Phone Number" disabled><br>
+<textarea id="diseases" rows="2" placeholder="Diseases (if any)" disabled></textarea><br>
+
+<button id="editBtn" onclick="toggleEdit()">Edit</button>
+<button id="saveBtn" onclick="generateAndSaveQR()" style="display:none;">Save Changes</button>
+<button onclick="logout()">Logout</button>
+
+<div id="qrcode"></div>
+
+<h3>Previous QR Codes</h3>
+<div id="history"></div>
+
+<script>
+  // 🔹 Input references
+  const nameInput = document.getElementById("name");
+  const addressInput = document.getElementById("address");
+  const ageInput = document.getElementById("age");
+  const bloodGroupInput = document.getElementById("bloodGroup");
+  const phoneInput = document.getElementById("phone");
+  const diseasesInput = document.getElementById("diseases");
+
+  const editBtn = document.getElementById("editBtn");
+  const saveBtn = document.getElementById("saveBtn");
+  const historyDiv = document.getElementById("history");
+
+  // 🔹 Firebase config
+  const firebaseConfig = {
+    apiKey: "AIzaSyArVvB67jym30p18pYOoazoCY5j7v2PlGk",
+    authDomain: "medical-qr-app.firebaseapp.com",
+    projectId: "medical-qr-app",
+    storageBucket: "medical-qr-app.firebasestorage.app",
+    messagingSenderId: "287961461690",
+    appId: "1:287961461690:web:a88ebf6129ba659d6c2383"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  let qrRef;
+
+  auth.onAuthStateChanged(user => {
+    if (!user) {
+      window.location.href = "index.html";
+      return;
+    }
+
+    qrRef = db.collection("sharedQRs").doc("medicalQR");
+
+    // Load current QR
+    qrRef.get().then(doc => {
+      if (doc.exists) {
+        const data = doc.data();
+        populateFields(data);
+        generateQR(data);
+      } else {
+        const defaultData = {name:"", address:"", age:"", bloodGroup:"", phone:"", diseases:""};
+        qrRef.set(defaultData);
+      }
+    });
+
+    loadHistory();
+  });
+
+  function populateFields(data) {
+    nameInput.value = data.name || "";
+    addressInput.value = data.address || "";
+    ageInput.value = data.age || "";
+    bloodGroupInput.value = data.bloodGroup || "";
+    phoneInput.value = data.phone || "";
+    diseasesInput.value = data.diseases || "";
+  }
+
+  function toggleEdit() {
+    const editable = nameInput.disabled;
+    nameInput.disabled = !editable;
+    addressInput.disabled = !editable;
+    ageInput.disabled = !editable;
+    bloodGroupInput.disabled = !editable;
+    phoneInput.disabled = !editable;
+    diseasesInput.disabled = !editable;
+
+    if (editable) {
+      editBtn.style.display = "none";
+      saveBtn.style.display = "inline-block";
+    }
+  }
+
+  function generateAndSaveQR() {
+    const data = {
+      name: nameInput.value,
+      address: addressInput.value,
+      age: ageInput.value,
+      bloodGroup: bloodGroupInput.value,
+      phone: phoneInput.value,
+      diseases: diseasesInput.value,
+      updatedAt: new Date()
+    };
+
+    qrRef.set(data)
+      .then(() => {
+        generateQR();
+        alert("QR updated successfully");
+        saveToHistory(data);
+
+        // disable inputs
+        nameInput.disabled = true;
+        addressInput.disabled = true;
+        ageInput.disabled = true;
+        bloodGroupInput.disabled = true;
+        phoneInput.disabled = true;
+        diseasesInput.disabled = true;
+
+        saveBtn.style.display = "none";
+        editBtn.style.display = "inline-block";
+      })
+      .catch(err => alert(err.message));
+  }
+
+  function generateQR() {
+  const qrURL =
+    "https://lakshmiidileep.github.io/medical-qr-app/view.html";
+
+  document.getElementById("qrcode").innerHTML = "";
+  new QRCode(document.getElementById("qrcode"), {
+    text: qrURL,
+    width: 250,
+    height: 250
+  });
+}
+
+
+  // 🔹 Save previous QR to history
+  function saveToHistory(data) {
+    const timestamp = new Date().toISOString();
+    qrRef.collection("history").doc(timestamp).set(data)
+      .then(() => loadHistory())
+      .catch(err => console.error("History save error:", err));
+  }
+
+  // 🔹 Load QR history
+  function loadHistory() {
+    historyDiv.innerHTML = "";
+    qrRef.collection("history").orderBy("updatedAt", "desc").get()
+      .then(snapshot => {
+        snapshot.forEach(doc => {
+          const d = doc.data();
+          const btn = document.createElement("button");
+          btn.textContent = `QR: ${d.name || "Unnamed"} (${new Date(d.updatedAt.toDate()).toLocaleString()})`;
+          btn.onclick = () => {
+            populateFields(d);
+            generateQR(d);
+          };
+          historyDiv.appendChild(btn);
+        });
+      });
+  }
+
+  function logout() {
+    auth.signOut().then(() => window.location.href = "index.html");
+  }
+</script>
+
+</body>
+</html>

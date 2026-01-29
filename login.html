@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login</title>
+</head>
+<body>
+
+<h2>Login / Register</h2>
+
+<input type="email" id="userEmail" placeholder="Email (optional)">
+<br><br>
+
+<input type="password" id="password" placeholder="Password">
+<br><br>
+
+<button onclick="signup()">Sign Up</button>
+<button onclick="login()">Login</button>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyArVvB67jym30p18pYOoazoCY5j7v2PlGk",
+  authDomain: "medical-qr-app.firebaseapp.com",
+  projectId: "medical-qr-app",
+  storageBucket: "medical-qr-app.firebasestorage.app",
+  messagingSenderId: "287961461690",
+  appId: "1:287961461690:web:a88ebf6129ba659d6c2383"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+function signup() {
+  const emailValue = document.getElementById("userEmail").value;
+  const passwordValue = document.getElementById("password").value;
+
+  auth.createUserWithEmailAndPassword(emailValue, passwordValue)
+    .then(() => alert("Registered Successfully"))
+    .catch(err => alert(err.message));
+}
+
+function login() {
+  const emailValue = document.getElementById("userEmail").value;
+  const passwordValue = document.getElementById("password").value;
+
+  auth.signInWithEmailAndPassword(emailValue, passwordValue)
+    .then(() => window.location.href = "dashboard.html")
+    .catch(err => alert(err.message));
+}
+</script>
+
+<script>
+function signUp() {
+  const emailValue = document.getElementById("userEmail").value;
+  const passwordValue = document.getElementById("password").value;
+
+  if (!emailValue || !passwordValue) {
+    alert("Email and password required");
+    return;
+  }
+
+  auth.createUserWithEmailAndPassword(emailValue, passwordValue)
+    .then(() => alert("Signup successful!"))
+    .catch(err => alert(err.message));
+}
+
+function login() {
+  const emailValue = document.getElementById("userEmail").value;
+  const passwordValue = document.getElementById("password").value;
+
+  auth.signInWithEmailAndPassword(emailValue, passwordValue)
+    {
+  .then(() => 
+    alert("Login successful!");
+    window.location.href = "qr.html";
+})
+    .catch(err => alert(err.message));
+}
+</script>
+
+
+</body>
+</html>
